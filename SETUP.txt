@@ -20,9 +20,19 @@ NIPC School — XAMPP setup (Apache 81, MySQL 3307)
 
 3) Android app
    - Emulator: NetworkConfig uses 10.0.2.2 → your PC’s localhost.
-   - Real phone: set HOST_FOR_EMULATOR in NetworkConfig.kt to your PC LAN IP.
+   - Real phone: 
+     1. Press Win + R, type "cmd", then "ipconfig".
+     2. Copy your "IPv4 Address" (e.g. 172.16.1.10).
+     3. Put this IP into NetworkConfig.kt.
+     4. Make sure your Phone and PC are on the SAME Wi-Fi network.
 
-4) Test login
+4) Troubleshooting connection (Login fail)
+   - If you see "failed to connect":
+     1. Check XAMPP Apache is running (on Port 81).
+     2. Check the IP address in NetworkConfig.kt matches your computer.
+     3. Try disabling the Windows Firewall temporarily.
+
+5) Default Admin
    - Username: admin
    - Password: admin123
-   - Role: Administrator (sends role "admin")
+   - Role: Administrator

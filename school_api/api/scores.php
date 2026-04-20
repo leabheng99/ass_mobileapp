@@ -9,12 +9,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($sid === '') {
         json_response(400, ['status' => 'error', 'message' => 'student_id query parameter required']);
     }
-    $stmt = $pdo->prepare(
-        'SELECT id, student_id, subject, score, semester, year FROM scores WHERE student_id = ? ORDER BY id DESC'
-    );
-    $stmt->execute([$sid]);
-    echo json_encode($stmt->fetchAll(), JSON_UNESCAPED_UNICODE);
-    exit;
+    
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT id, student_id, subject, score, semester, `year` FROM scores WHERE student_id = ? ORDER BY id DESC'
+        );
+        $stmt->execute([$sid]);
+        echo json_encode($stmt->fetchAll(), JSON_UNESCAPED_UNICODE);
+        exit;
+    } catch (PDOException $e) {
+        json_response(500, ['status' => 'error', 'message' => 'Database error: ' . $e->getMessage()]);
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -34,21 +39,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         json_response(400, ['status' => 'error', 'message' => 'Invalid score']);
     }
 
+    // Check if student exists
     $check = $pdo->prepare('SELECT 1 FROM students WHERE student_id = ?');
     $check->execute([$studentId]);
     if (!$check->fetch()) {
-        json_response(404, ['status' => 'error', 'message' => 'Student ID not found. Register the student first.']);
+        json_response(404, ['status' => 'error', 'message' => "Student ID '{$studentId}' not found. Please register the student first."]);
     }
 
     $semVal = $semester === '' ? null : $semester;
     $yearVal = $year === '' ? null : $year;
 
-    $stmt = $pdo->prepare(
-        'INSERT INTO scores (student_id, subject, score, semester, year) VALUES (?, ?, ?, ?, ?)'
-    );
-    $stmt->execute([$studentId, $subject, $score, $semVal, $yearVal]);
-
-    json_response(200, ['status' => 'success', 'message' => 'Score saved', 'data' => (string) $pdo->lastInsertId()]);
+    try {
+        $stmt = $pdo->prepare(
+            'INSERT INTO scores (student_id, subject, score, semester, `year`) VALUES (?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([$studentId, $subject, $score, $semVal, $yearVal]);
+        
+        json_response(200, [
+            'status' => 'success', 
+            'message' => 'Score saved successfully', 
+            'data' => (string) $pdo->lastInsertId()
+        ]);
+    } catch (PDOException $e) {
+        json_response(500, ['status' => 'error', 'message' => 'Could not save score: ' . $e->getMessage()]);
+    }
 }
 
 json_response(405, ['status' => 'error', 'message' => 'Method not allowed']);

@@ -31,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,22 +51,26 @@ fun LoginScreen(
     onNavigateToHome: () -> Unit,
     onNavigateToRegister: () -> Unit,
 ) {
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var isAdmin by remember { mutableStateOf(true) }
+    // Use rememberSaveable so fields survive config changes (screen rotation)
+    var username by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var isAdmin by rememberSaveable { mutableStateOf(true) }
     var passwordVisible by remember { mutableStateOf(false) }
 
     val viewModel: AuthViewModel = viewModel()
     val state by viewModel.loginState.collectAsState()
 
+    // Reset state every time this screen is first composed (prevents re-use of old success state)
     LaunchedEffect(Unit) {
         viewModel.resetLoginState()
     }
 
-    // Keyed on success so we navigate once per login, not on every recomposition.
-    LaunchedEffect(state is LoginState.Success) {
+    // Navigate on success — keyed on the actual state object to prevent double-trigger bugs
+    LaunchedEffect(state) {
         if (state is LoginState.Success) {
-            SessionStore.displayName = state.response.username ?: state.response.userId
+            val success = state as LoginState.Success
+            SessionStore.displayName =
+                success.response.username ?: success.response.userId
             onNavigateToHome()
         }
     }
@@ -85,7 +90,7 @@ fun LoginScreen(
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = "Sign in as Admin or User",
+            text = "Sign in to manage the school",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -99,7 +104,8 @@ fun LoginScreen(
             placeholder = { Text("admin") },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            singleLine = true
+            singleLine = true,
+            enabled = state !is LoginState.Loading
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -116,11 +122,12 @@ fun LoginScreen(
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                     Icon(
                         if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                        contentDescription = null
+                        contentDescription = if (passwordVisible) "Hide password" else "Show password"
                     )
                 }
             },
-            singleLine = true
+            singleLine = true,
+            enabled = state !is LoginState.Loading
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -131,7 +138,8 @@ fun LoginScreen(
         ) {
             Switch(
                 checked = isAdmin,
-                onCheckedChange = { isAdmin = it }
+                onCheckedChange = { isAdmin = it },
+                enabled = state !is LoginState.Loading
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -140,31 +148,37 @@ fun LoginScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = "Default admin: username admin, password admin123 (Administrator on)",
+            text = "Default admin: username \"admin\", password \"admin123\" (set role to Administrator)",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
         if (state is LoginState.Error) {
             Text(
                 text = (state as LoginState.Error).message,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(bottom = 16.dp)
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(bottom = 12.dp)
             )
         }
 
         Button(
-            onClick = { viewModel.login(username, password, if (isAdmin) "admin" else "user") },
+            onClick = {
+                val role = if (isAdmin) "admin" else "user"
+                viewModel.login(username.trim(), password.trim(), role)
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
             shape = RoundedCornerShape(12.dp),
-            enabled = state !is LoginState.Loading
+            enabled = state !is LoginState.Loading &&
+                    username.isNotBlank() &&
+                    password.isNotBlank()
         ) {
             if (state is LoginState.Loading) {
                 CircularProgressIndicator(
@@ -176,7 +190,10 @@ fun LoginScreen(
             }
         }
 
-        TextButton(onClick = onNavigateToRegister) {
+        TextButton(
+            onClick = onNavigateToRegister,
+            enabled = state !is LoginState.Loading
+        ) {
             Text("Create an account")
         }
     }

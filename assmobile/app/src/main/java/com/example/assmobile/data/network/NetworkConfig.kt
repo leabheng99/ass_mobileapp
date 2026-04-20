@@ -12,12 +12,17 @@ package com.example.assmobile.data.network
  * MySQL in `school_api/config/database.php` uses **port 3307** (import `database/nipc_school.sql`).
  */
 object NetworkConfig {
+    /** 
+     * IMPORTANT: 
+     * 1. If using Android Emulator -> Keep "10.0.2.2"
+     * 2. If using Real Phone -> Change this to your PC's IP (Currently 192.168.1.45)
+     * Ensure your PC and Phone are on the same Wi-Fi.
+     */
+    private const val HOST = "192.168.1.26" 
+    
     private const val PORT = 81
-    private const val API_ROOT = "school_api"
+    private const val API_ROOT = "school_api" // Just school_api if copied to htdocs directly
 
-    const val HOST_FOR_EMULATOR = "192.168.1.37"
-
-    const val BASE_URL = "http://$HOST_FOR_EMULATOR:$PORT/$API_ROOT/"
-
-    const val INDEX_PAGE_URL = "http://$HOST_FOR_EMULATOR:$PORT/$API_ROOT/index.php"
+    const val BASE_URL = "http://$HOST:$PORT/$API_ROOT/"
+    const val INDEX_PAGE_URL = "http://$HOST:$PORT/$API_ROOT/index.php"
 }

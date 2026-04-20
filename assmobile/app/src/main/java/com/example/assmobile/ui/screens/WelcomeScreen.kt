@@ -51,7 +51,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
 
     LaunchedEffect(Unit) {
         startAnimation = true
-        delay(2600)
+        delay(1500)
         onContinue()
     }
 

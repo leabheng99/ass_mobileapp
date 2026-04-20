@@ -5,12 +5,16 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_login();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $stmt = $pdo->query(
-        'SELECT student_id, name, gender, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, `class`, phone, address FROM students ORDER BY id DESC'
-    );
-    $rows = $stmt->fetchAll();
-    echo json_encode($rows, JSON_UNESCAPED_UNICODE);
-    exit;
+    try {
+        $stmt = $pdo->query(
+            'SELECT student_id, name, gender, DATE_FORMAT(date_of_birth, "%Y-%m-%d") AS date_of_birth, `class`, phone, address FROM students ORDER BY id DESC'
+        );
+        $rows = $stmt->fetchAll();
+        echo json_encode($rows, JSON_UNESCAPED_UNICODE);
+        exit;
+    } catch (PDOException $e) {
+        json_response(500, ['status' => 'error', 'message' => 'Database error: ' . $e->getMessage()]);
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -37,14 +41,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'INSERT INTO students (student_id, name, gender, date_of_birth, `class`, phone, address) VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([$studentId, $name, $gender, $dobVal, $classVal, $phoneVal, $addressVal]);
+        
+        json_response(200, ['status' => 'success', 'message' => 'Student registered successfully', 'data' => $studentId]);
     } catch (PDOException $e) {
         if ((int) $e->errorInfo[1] === 1062) {
-            json_response(409, ['status' => 'error', 'message' => 'Student ID already exists']);
+            json_response(409, ['status' => 'error', 'message' => "Student ID '{$studentId}' already exists"]);
         }
-        json_response(500, ['status' => 'error', 'message' => 'Could not save student']);
+        json_response(500, ['status' => 'error', 'message' => 'Could not save student: ' . $e->getMessage()]);
     }
-
-    json_response(200, ['status' => 'success', 'message' => 'Student registered', 'data' => $studentId]);
 }
 
 json_response(405, ['status' => 'error', 'message' => 'Method not allowed']);

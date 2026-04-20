@@ -10,6 +10,7 @@ import com.example.assmobile.data.network.isApiSuccess
 import com.example.assmobile.data.repository.ScoreRepository
 import com.example.assmobile.data.repository.SchoolRepository
 import com.example.assmobile.data.repository.StudentRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -28,25 +29,26 @@ class SchoolViewModel : ViewModel() {
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState
 
-    init {
-        loadStudents()
-        loadSchoolInfo()
-    }
+    // Track in-flight load so we don't fire duplicate calls
+    private var loadStudentsJob: Job? = null
 
     fun loadStudents() {
-        viewModelScope.launch {
+        // Cancel any existing load to avoid race conditions
+        loadStudentsJob?.cancel()
+        loadStudentsJob = viewModelScope.launch {
             try {
                 val response = studentRepo.getStudents()
                 if (response.isSuccessful) {
                     _students.value = response.body() ?: emptyList()
                 }
+                // Silently ignore auth errors (401) — shown after login is established
             } catch (_: Exception) {
-                // Keep list empty; user can retry after login/session
+                // Network or parsing error — keep existing list
             }
         }
     }
 
-    private fun loadSchoolInfo() {
+    fun loadSchoolInfo() {
         viewModelScope.launch {
             try {
                 val response = schoolRepo.getSchoolInfo()
@@ -54,6 +56,7 @@ class SchoolViewModel : ViewModel() {
                     _schoolInfo.value = response.body()
                 }
             } catch (_: Exception) {
+                // Ignore; not critical for main flow
             }
         }
     }
@@ -80,7 +83,7 @@ class SchoolViewModel : ViewModel() {
                     _uiState.value = UiState.Error(response.httpErrorDetail("Failed to register student"))
                 }
             } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.localizedMessage ?: "Unknown error")
+                _uiState.value = UiState.Error(e.localizedMessage ?: "Cannot reach server. Check your network or IP address.")
             }
         }
     }
@@ -106,7 +109,7 @@ class SchoolViewModel : ViewModel() {
                     _uiState.value = UiState.Error(response.httpErrorDetail("Failed to save score"))
                 }
             } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.localizedMessage ?: "Unknown error")
+                _uiState.value = UiState.Error(e.localizedMessage ?: "Cannot reach server. Check your network or IP address.")
             }
         }
     }

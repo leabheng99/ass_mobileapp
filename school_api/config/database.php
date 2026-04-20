@@ -19,11 +19,19 @@ try {
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
 } catch (PDOException $e) {
-    http_response_code(500);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Database connection failed. Import database/nipc_school.sql and check MySQL port 3307.',
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
+    if (function_exists('json_response')) {
+        json_response(500, [
+            'status' => 'error',
+            'message' => 'Database connection failed. Import database/nipc_school.sql and check MySQL port 3307.',
+            'debug' => $e->getMessage()
+        ]);
+    } else {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'status' => 'error',
+            'message' => 'Database connection failed. Import database/nipc_school.sql and check MySQL port 3307.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 }

@@ -15,6 +15,7 @@ import com.example.assmobile.ui.navigation.Screen
 import com.example.assmobile.ui.screens.LoginScreen
 import com.example.assmobile.ui.screens.PostLoginHomeScreen
 import com.example.assmobile.ui.screens.RegisterScreen
+import com.example.assmobile.ui.screens.StudentListScreen
 import com.example.assmobile.ui.screens.StudentRegistrationScreen
 import com.example.assmobile.ui.screens.StudentScoreEntryScreen
 import com.example.assmobile.ui.screens.WelcomeScreen
@@ -81,6 +82,9 @@ fun AppNavigation() {
                 onStudentScores = {
                     navController.navigate(Screen.StudentScoreEntry.route)
                 },
+                onViewStudents = {
+                    navController.navigate(Screen.StudentList.route)
+                },
                 onLogout = {
                     SessionStore.displayName = null
                     navController.navigate(Screen.Login.route) {
@@ -96,6 +100,11 @@ fun AppNavigation() {
         }
         composable(Screen.StudentScoreEntry.route) {
             StudentScoreEntryScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.StudentList.route) {
+            StudentListScreen(
                 onBack = { navController.popBackStack() }
             )
         }

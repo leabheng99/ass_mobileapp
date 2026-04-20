@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +46,7 @@ fun PostLoginHomeScreen(
     usernameHint: String?,
     onStudentRegistration: () -> Unit,
     onStudentScores: () -> Unit,
+    onViewStudents: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -102,6 +104,14 @@ fun PostLoginHomeScreen(
                 iconTint = Color(0xFF0277BD),
                 icon = Icons.Default.Assessment,
                 onClick = onStudentScores
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            MainActionCard(
+                title = "View Student Data",
+                subtitle = "List all students and their details",
+                iconTint = Color(0xFF388E3C),
+                icon = Icons.Default.Person,
+                onClick = onViewStudents
             )
         }
     }

@@ -16,16 +16,16 @@ interface ApiService {
     @POST("api/register.php")
     suspend fun register(@Body request: RegisterRequest): Response<LoginResponse>
 
-    @GET("api/students.php")
+    @GET("api/get_students.php")
     suspend fun getStudents(): Response<List<Student>>
 
-    @POST("api/students.php")
+    @POST("api/register_student.php")
     suspend fun registerStudent(@Body student: Student): Response<ApiResponse<String>>
 
     @GET("api/scores.php")
     suspend fun getScores(@Query("student_id") studentId: String): Response<List<Score>>
 
-    @POST("api/scores.php")
+    @POST("api/add_score.php")
     suspend fun postScore(@Body score: Score): Response<ApiResponse<String>>
 
     @GET("api/school_info.php")

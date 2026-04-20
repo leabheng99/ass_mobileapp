@@ -1,5 +1,6 @@
 package com.example.assmobile.ui.screens
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.ComponentActivity
@@ -35,7 +38,9 @@ import com.example.assmobile.data.model.Score
 import com.example.assmobile.ui.components.BrandedTopBar
 import com.example.assmobile.ui.viewmodels.SchoolViewModel
 import com.example.assmobile.ui.viewmodels.UiState
+import kotlinx.coroutines.delay
 
+@SuppressLint("ContextCastToActivity")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentScoreEntryScreen(onBack: () -> Unit) {
@@ -44,7 +49,9 @@ fun StudentScoreEntryScreen(onBack: () -> Unit) {
     val uiState by viewModel.uiState.collectAsState()
     val students by viewModel.students.collectAsState()
 
+    // Clear any stale messages from other screens and reload students
     LaunchedEffect(Unit) {
+        viewModel.clearMessages()
         viewModel.loadStudents()
     }
 
@@ -53,6 +60,25 @@ fun StudentScoreEntryScreen(onBack: () -> Unit) {
     var score by remember { mutableStateOf("") }
     var semester by remember { mutableStateOf("") }
     var year by remember { mutableStateOf("") }
+    // Local validation error for score range check
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    // Clear fields on success, auto-dismiss after 3 s
+    LaunchedEffect(uiState) {
+        if (uiState is UiState.Success) {
+            studentId = ""
+            subject = ""
+            score = ""
+            semester = ""
+            year = ""
+            localError = null
+            delay(3000)
+            viewModel.clearMessages()
+        } else if (uiState is UiState.Error) {
+            delay(5000)
+            viewModel.clearMessages()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -100,11 +126,16 @@ fun StudentScoreEntryScreen(onBack: () -> Unit) {
             )
             OutlinedTextField(
                 value = score,
-                onValueChange = { score = it },
-                label = { Text("Score *") },
+                onValueChange = {
+                    score = it
+                    localError = null
+                },
+                label = { Text("Score * (0 – 100)") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                singleLine = true
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                isError = localError != null
             )
             OutlinedTextField(
                 value = semester,
@@ -123,22 +154,46 @@ fun StudentScoreEntryScreen(onBack: () -> Unit) {
                 singleLine = true
             )
 
-            when (uiState) {
-                is UiState.Error -> Text(uiState.message, color = MaterialTheme.colorScheme.error)
-                is UiState.Success -> Text(uiState.message, color = MaterialTheme.colorScheme.primary)
-                else -> {}
+            // Show local validation error first, then ViewModel state
+            when {
+                localError != null -> Text(
+                    localError!!,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                uiState is UiState.Error -> Text(
+                    (uiState as UiState.Error).message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                uiState is UiState.Success -> Text(
+                    (uiState as UiState.Success).message,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             Button(
                 onClick = {
-                    val value = score.toDoubleOrNull() ?: 0.0
+                    val value = score.trim().toDoubleOrNull()
+                    when {
+                        value == null -> {
+                            localError = "Please enter a valid numeric score."
+                            return@Button
+                        }
+                        value < 0 || value > 100 -> {
+                            localError = "Score must be between 0 and 100."
+                            return@Button
+                        }
+                    }
+                    localError = null
                     viewModel.enterScore(
                         Score(
                             studentId = studentId.trim(),
                             subject = subject.trim(),
-                            score = value,
-                            semester = semester.takeIf { it.isNotBlank() },
-                            year = year.takeIf { it.isNotBlank() }
+                            score = value!!,
+                            semester = semester.trim().takeIf { it.isNotBlank() },
+                            year = year.trim().takeIf { it.isNotBlank() }
                         )
                     )
                 },
@@ -146,7 +201,10 @@ fun StudentScoreEntryScreen(onBack: () -> Unit) {
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = uiState !is UiState.Loading && studentId.isNotBlank() && subject.isNotBlank() && score.isNotBlank()
+                enabled = uiState !is UiState.Loading &&
+                        studentId.isNotBlank() &&
+                        subject.isNotBlank() &&
+                        score.isNotBlank()
             ) {
                 if (uiState is UiState.Loading) {
                     CircularProgressIndicator(

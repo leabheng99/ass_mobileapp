@@ -1,5 +1,6 @@
 package com.example.assmobile.ui.screens
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +39,9 @@ import com.example.assmobile.data.model.Student
 import com.example.assmobile.ui.components.BrandedTopBar
 import com.example.assmobile.ui.viewmodels.SchoolViewModel
 import com.example.assmobile.ui.viewmodels.UiState
+import kotlinx.coroutines.delay
 
+@SuppressLint("ContextCastToActivity")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentRegistrationScreen(onBack: () -> Unit) {
@@ -46,7 +49,9 @@ fun StudentRegistrationScreen(onBack: () -> Unit) {
     val viewModel: SchoolViewModel = viewModel(viewModelStoreOwner = activity)
     val uiState by viewModel.uiState.collectAsState()
 
+    // Clear any stale messages from other screens and reload students
     LaunchedEffect(Unit) {
+        viewModel.clearMessages()
         viewModel.loadStudents()
     }
 
@@ -57,6 +62,24 @@ fun StudentRegistrationScreen(onBack: () -> Unit) {
     var className by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
+
+    // Clear fields on success, then auto-dismiss message after 3 seconds
+    LaunchedEffect(uiState) {
+        if (uiState is UiState.Success) {
+            studentId = ""
+            name = ""
+            genderMale = true
+            dob = ""
+            className = ""
+            phone = ""
+            address = ""
+            delay(3000)
+            viewModel.clearMessages()
+        } else if (uiState is UiState.Error) {
+            delay(5000)
+            viewModel.clearMessages()
+        }
+    }
 
     Scaffold(
         topBar = {
